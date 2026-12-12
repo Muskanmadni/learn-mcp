@@ -1,0 +1,4 @@
+# Local secrets for step-04. Copy to .dev.vars and replace the placeholder.
+# Never commit .dev.vars.
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
+BETTER_AUTH_URL=http://localhost:8787
