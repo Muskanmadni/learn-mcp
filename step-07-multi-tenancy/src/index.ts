@@ -1,0 +1,161 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { McpServer, type AuthInfo } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
+import { registerAdminTools } from "./admin.js";
+import { registerCompanyTools } from "./company.js";
+import { createAuth, getBaseUrl } from "./auth.js";
+import { resolveTenant } from "./identity.js";
+import { registerProductionTools } from "./production.js";
+import { registerSalesTools } from "./sales.js";
+import type { TenantContext } from "./tenant.js";
+
+/** AuthInfo is extended with the tenant resolved from the verified token. */
+type RequestAuthInfo = AuthInfo & { tenant?: TenantContext };
+
+/** A fresh MCP server per request, built only from the verified tenant. */
+function createServer(tenant: TenantContext): McpServer {
+  const server = new McpServer(
+    { name: "learn-mcp-step-07", version: "0.1.0" },
+    {
+      instructions:
+        "You are signed in. Company, user, role and tier come from your verified token. No tool accepts a company or user id. To work in another company, reconnect the connector.",
+    }
+  );
+
+  registerSalesTools(server, env, tenant);
+  registerProductionTools(server, env, tenant);
+  registerCompanyTools(server, env, tenant);
+  registerAdminTools(server, env.AUTH_DB, tenant);
+  return server;
+}
+
+const mcpHandler = createMcpHandler(
+  async (ctx) => {
+    const tenant = (ctx.authInfo as RequestAuthInfo | undefined)?.tenant;
+    if (!tenant) throw new Error("No verified tenant on this request.");
+    return createServer(tenant);
+  },
+  { legacy: "reject" }
+);
+
+function page(body: string): Response {
+  return new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stockroom sign in</title><style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input{width:100%;padding:.5rem}button{margin-top:1rem;padding:.6rem 1rem}pre{white-space:pre-wrap;color:#b00}</style></head><body>${body}</body></html>`,
+    { headers: { "Content-Type": "text/html; charset=utf-8" } }
+  );
+}
+
+const SIGN_IN_HTML = `
+  <h1>Sign in to Stockroom</h1>
+  <p>Use the account your company gave you. On first sign-in we create your company automatically.</p>
+  <form id="f"><label>Name (new users)<input name="name" autocomplete="name"></label>
+  <label>Email<input name="email" type="email" autocomplete="email" required></label>
+  <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+  <button type="submit">Sign in / create account</button></form><pre id="err"></pre>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const oauth_query = q.get('oauth_query') || q.toString();
+    document.getElementById('f').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const err = document.getElementById('err'); err.textContent = '';
+      const path = d.name ? 'sign-up/email' : 'sign-in/email';
+      const r = await fetch('/api/auth/' + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...d, oauth_query }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { err.textContent = data.message || 'Sign-in failed'; return; }
+      const c = await fetch('/api/auth/oauth2/continue', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ selected: true, oauth_query }) });
+      const next = await c.json().catch(() => ({}));
+      if (next.url) location.href = next.url; else location.href = '/';
+    });
+  </script>
+`;
+
+const ACCEPT_HTML = `
+  <h1>Accept an invitation</h1>
+  <p>Sign in with the invited email, then accept. This works in an incognito window too.</p>
+  <form id="f">
+    <label>Invited email<input id="email" type="email" required autocomplete="email"></label>
+    <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
+    <label>Name (only if this is a new account)<input id="name" autocomplete="name"></label>
+    <button type="submit">Sign in / create account and accept</button>
+  </form><pre id="out"></pre>
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    const out = document.getElementById('out');
+    document.getElementById('f').addEventListener('submit', async (e) => {
+      e.preventDefault(); out.textContent = '';
+      if (!id) { out.textContent = 'Missing invitation id.'; return; }
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('name').value.trim();
+      const path = name ? 'sign-up/email' : 'sign-in/email';
+      const body = name ? { name, email, password } : { email, password };
+      const signIn = await fetch('/api/auth/' + path, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+      });
+      const signed = await signIn.json().catch(() => ({}));
+      if (!signIn.ok) { out.textContent = signed.message || 'Sign-in failed.'; return; }
+      const accepted = await fetch('/api/auth/organization/accept-invitation', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ invitationId: id })
+      });
+      const data = await accepted.json().catch(() => ({}));
+      out.textContent = accepted.ok
+        ? 'Invitation accepted. Reconnect the connector as this user to use that company.'
+        : (data.message || 'Could not accept the invitation.');
+    });
+  </script>
+`;
+
+const CONSENT_HTML = `
+  <h1>Authorize Stockroom</h1>
+  <p>The AI app is asking to use your signed-in Stockroom account.</p>
+  <form id="f"><label>Scopes<input id="scope" readonly></label><button type="submit">Allow</button></form>
+  <button id="deny">Deny</button><pre id="err"></pre>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const oauth_query = q.get('oauth_query') || q.toString();
+    document.getElementById('scope').value = q.get('scope') || 'mcp:read mcp:tools';
+    async function consent(accept) {
+      const r = await fetch('/api/auth/oauth2/consent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ accept, oauth_query }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { document.getElementById('err').textContent = data.message || 'Consent failed'; return; }
+      if (data.url) location.href = data.url;
+    }
+    document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); consent(true); });
+    document.getElementById('deny').addEventListener('click', () => consent(false));
+  </script>
+`;
+
+export default {
+  async fetch(request: Request, workerEnv: Env, ctx: ExecutionContext): Promise<Response> {
+    const auth = createAuth(workerEnv);
+    const pathname = new URL(request.url).pathname;
+
+    if (pathname === "/sign-in") return page(SIGN_IN_HTML);
+    if (pathname === "/consent") return page(CONSENT_HTML);
+    if (pathname === "/accept-invitation") return page(ACCEPT_HTML);
+
+    if (pathname === "/mcp") {
+      const protectedHandler = requireMcpAuth(
+        auth,
+        async (req, claims) => {
+          const tenant = await resolveTenant(auth, workerEnv, String(claims.sub));
+          const authInfo: RequestAuthInfo = {
+            token: request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "",
+            clientId: String(claims.azp ?? "unknown"),
+            scopes: String(claims.scope ?? "").split(" ").filter(Boolean),
+            tenant,
+          };
+          return mcpHandler.fetch(req, { authInfo });
+        },
+        { resource: `${getBaseUrl(workerEnv)}/mcp` }
+      );
+      return protectedHandler(request);
+    }
+
+    return auth.handler(request);
+  },
+};

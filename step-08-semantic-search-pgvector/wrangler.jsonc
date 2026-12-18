@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "8a20a5c9-86c8-41df-b341-c82e9f1ad36d"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "ff643ac411204fbdb14f0d0b4e48a4eb"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "3644bad5adf44d54ba72872e5ae6d7a6"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "9e8aacb11f384e9c8397acba9e9e5a65"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.muskanmadni153.workers.dev",
+    "USE_TEST_EMBEDDER": "false"
+  }
+}
