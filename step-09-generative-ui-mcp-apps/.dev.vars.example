@@ -1,0 +1,5 @@
+# Local secrets for step-05. Copy to .dev.vars and replace the placeholders.
+# Never commit .dev.vars.
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
+BETTER_AUTH_URL=http://localhost:8787
+DATABASE_URL=postgresql://user:password@host/neondb?sslmode=require
