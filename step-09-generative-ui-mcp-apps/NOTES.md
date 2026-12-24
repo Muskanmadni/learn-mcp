@@ -42,10 +42,6 @@ Live MCP URL: https://learn-mcp-step-09.muskanmadni153.workers.dev/mcp
 - `claude (2).png` — a second widget or widget state in Claude.
 - `claude_mcp.png` — the step 09 MCP connector and its tools in Claude.
 
-## Reflection
-
-_What I learned · what was hard and how I got past it · what I will learn next on my own._
-
 ## Status
 
 Step 09 complete.
