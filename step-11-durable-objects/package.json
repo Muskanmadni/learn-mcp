@@ -1,0 +1,44 @@
+{
+  "name": "learn-mcp-step-11",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "npm run build:widgets && wrangler deploy",
+    "test": "vitest run && node scripts/query-check.mjs && node scripts/check-tools.mjs && node scripts/check-widgets.mjs",
+    "typecheck": "wrangler types && tsc",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "embed": "node scripts/embed.mjs",
+    "eval:retrieval": "node scripts/eval-retrieval.mjs",
+    "test:bugs": "node scripts/planted-bugs.mjs",
+    "build:widgets": "node scripts/build-widgets.mjs"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/kysely-adapter": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.36.0",
+    "better-auth": "1.7.30",
+    "better-auth-cloudflare": "0.4.1",
+    "kysely": "0.29.9",
+    "pg": "8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.15.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}
