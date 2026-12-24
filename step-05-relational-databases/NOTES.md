@@ -90,17 +90,14 @@ npm install
 npm run typecheck
 npm test                 # 6 tests against the real Neon branch, not a mock
 npm run db:migrate       # apply db/migrations/*.sql in order, once each
-node scripts/seed.mjs <your-org-id>   # optional manual seed
 npm run dev
 npm run deploy
 ```
 
-To recreate resources in another account: create a Neon project/branch, put its connection string in `DATABASE_URL` (Wrangler secret + `.dev.vars`), and create the D1 auth database with the schema in `db/auth/0001_auth.sql`.
-
 ## Verification
 
 - `npm run typecheck`: passed, 0 errors.
-- `npm test`: 6/6 passed against the real Neon branch — unauthenticated `/mcp` → 401; five normalized tables present; all ten named questions return rows; a random other company gets zero rows for every question; both anomaly groups found; at least one sale kept a different `unit_price` from `list_price`.
+- `npm test`: 6/6 passed against the real Neon branch.
 - Migrations applied cleanly to `step-05-dev` first, then `step-05`.
 - Live: `/sign-in`, protected-resource metadata and authorization-server metadata → 200; unauthenticated `POST /mcp` → 401.
 
@@ -111,15 +108,6 @@ To recreate resources in another account: create a Neon project/branch, put its 
 3. "Who are our top products by revenue?"
 4. "Which city earns the most?"
 5. "The old spreadsheet gave Karachi Foods two different cities — why?"
-
-## Screenshots
-
-- `claude.png` / `claude-step05.png` — the model explaining the schema and answering a business question in Claude.
-- `claude-mcp-05.png` — the step 05 MCP connector and its tools in Claude.
-
-## Reflection
-
-_What I learned · what was hard and how I got past it · what I will learn next on my own._
 
 ## Status
 
