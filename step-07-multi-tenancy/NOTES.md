@@ -10,7 +10,7 @@ Live MCP URL: https://learn-mcp-step-07.muskanmadni153.workers.dev/mcp
 - **One tenant context per request:** `src/identity.ts` resolves `{ orgId, userId, role, tier, databaseBinding, requestId }` from the verified token, re-checking D1 membership and role every call. Removal or demotion takes effect on the next call. A personal company is created at sign-up; a removed member is refused, not given a new company.
 - **Tenant router:** `src/db.ts` picks the Hyperdrive config from the context; tools pass only `TenantContext`. No tool knows the tier. Every business query runs in `forTenant` with `set_config('app.tenant_id', $1, true)` inside one transaction.
 - **Helpers:** `tenantKey()` (KV), `tenantObjectName()` (future Durable Objects), `TenantEnvelope` (`orgId`, `userId`, `requestId`) for future queues/Workflows/tasks/events, with unit tests.
-- **Company tools:** `list_my_companies` (company name, role and tenant tier; tells the user to reconnect to switch), `get_company_settings` and admin-only `update_company_settings` (Neon + KV cache under `org:<orgId>:settings`, cleared on update), admin-only `invite_member` and `remove_member` (scoped to the caller's company by email, never by id). `invite_member` returns an accept URL on `/accept-invitation`; the invitee accepts while signed in with that exact email.
+- **Company tools:** `list_my_companies` (company name, role and tenant tier; tells the user to reconnect to switch), `get_company_settings` and admin-only `update_company_settings` (Neon + KV cache under `org:<orgId>:settings`, cleared on update), admin-only `invite_member` (returns an `/accept-invitation` URL) and `remove_member` (scoped to the caller's company by email, never by id), and `list_company_members` (names, emails and roles in text as well as structuredContent).
 - **No tool accepts a company or user id** — enforced by `scripts/check-tools.mjs`.
 
 ## Commands
@@ -44,8 +44,6 @@ Local Hyperdrive connection strings live in the git-ignored `.dev.vars` (one for
 5. "Show me the order ORD-XXXX from the other company." → not found, never another company's row.
 6. "Invite ali@example.com as a member." → admin only; invitee accepts while signed in with that exact email.
 
-To confirm which database a company reached, use `wrangler tail` and the Hyperdrive binding name in the deployment/trace; the two configs have different ids and origins.
-
 ## Screenshots
 
 - `claude.png` / `claude_owner_test1_list_companies.png` — two companies with roles and tenant tiers.
@@ -56,10 +54,6 @@ To confirm which database a company reached, use `wrangler tail` and the Hyperdr
 - `claude_member_test04.png` — the member's 403-style refusal on update.
 - `claude_member_test05.png` / `claude_member_test06.png` — cross-company order access and `org_id` argument refused.
 - `claude_member_test07.png` / `claude_member_test08.png` — reconnect explanation and membership-removal check.
-
-## Reflection
-
-_What I learned · what was hard and how I got past it · what I will learn next on my own._
 
 ## Status
 
