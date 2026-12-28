@@ -48,6 +48,22 @@ The [client support matrix](https://modelcontextprotocol.io/extensions/client-ma
 
 In the Cloudflare dashboard: **Workers & Pages → learn-mcp-step-14 → Workflows → SALES_REPORT** shows all seven steps, `step.sleep`, `step.waitForEvent` and the final status.
 
+## Screenshots
+
+Claude (claude.ai) test run of the step 14 connector:
+
+- `claude.png` — approving report `RPT-1B66EC76` → "Report RPT-1B66EC76 is approved and now published."
+- `claude_generate_summary_test.png` — starting a year-end sales report and seeing the monthly/product/customer summary.
+- `claude_check_status_test.png` — checking report status through `get_report_status`.
+- `claude_cancel_report_test.png` — `cancel_report` cancelling `RPT-E4CD6595` and terminating its Workflow run.
+- `claude_mcp_step14.png` — step 14 connector in Claude.
+
+![Step 14 report approved and published in Claude](claude.png)
+
+![Step 14 report cancelled in Claude](claude_cancel_report_test.png)
+
+`chatgpt.png`: pending (ChatGPT test / client-support note still to be added).
+
 ## Status
 
 Step 14 complete.
