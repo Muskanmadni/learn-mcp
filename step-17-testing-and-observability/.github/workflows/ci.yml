@@ -1,0 +1,30 @@
+name: CI — step 17
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      BETTER_AUTH_URL: https://learn-mcp-step-17.muskanmadni153.workers.dev
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ secrets.DATABASE_URL }}
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: ${{ secrets.DATABASE_URL_ENTERPRISE || secrets.DATABASE_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      REQUEST_STATE_KEY: ${{ secrets.REQUEST_STATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check (wrangler types && tsc)
+        run: npm run typecheck
+      - name: Architecture boundaries
+        run: bash scripts/check-architecture.sh
+      - name: Vitest in Workers runtime + static checks + cross-tenant suite
+        if: env.DATABASE_URL != ''
+        run: npm test

@@ -1,0 +1,15 @@
+[
+  { "org": "demo-org", "question": "Can I give a new customer 15% off?", "expect": { "document": "discount-policy", "line": 2 } },
+  { "org": "demo-org", "question": "What is the biggest discount for a regular customer?", "expect": { "document": "discount-policy", "line": 1 } },
+  { "org": "demo-org", "question": "Can I return an item I already opened?", "expect": { "document": "returns-policy", "line": 2 } },
+  { "org": "demo-org", "question": "How long until a refund reaches the customer?", "expect": { "document": "returns-policy", "line": 3 } },
+  { "org": "demo-org", "question": "When do business customers get 30 days to pay?", "expect": { "document": "credit-terms", "line": 1 } },
+  { "org": "demo-org", "question": "Do you sell cold storage containers?", "expect": "abstain" },
+
+  { "org": "ent-org", "question": "What discount can a new customer receive?", "expect": { "document": "discount-policy", "line": 2 } },
+  { "org": "ent-org", "question": "Who must approve a discount above 5 percent?", "expect": { "document": "discount-policy", "line": 3 } },
+  { "org": "ent-org", "question": "How many days do I have to return unopened goods?", "expect": { "document": "returns-policy", "line": 1 } },
+  { "org": "ent-org", "question": "What happens if a customer has two overdue invoices?", "expect": { "document": "credit-terms", "line": 5 } },
+  { "org": "ent-org", "question": "Can a discount be combined with free shipping?", "expect": { "document": "discount-policy", "line": 5 } },
+  { "org": "ent-org", "question": "Do you rent refrigerated trucks?", "expect": "abstain" }
+]
