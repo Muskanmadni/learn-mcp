@@ -10,7 +10,7 @@ defaults:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       BETTER_AUTH_URL: https://learn-mcp-step-17.muskanmadni153.workers.dev
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
