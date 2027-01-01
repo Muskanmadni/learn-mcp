@@ -47,7 +47,14 @@ Up to five minutes of screen recording: it works, one tool end to end, one tenan
 
 ## Screenshots
 
-`claude.png` and `chatgpt.png`: pending (production server passing `TEST-PLAN.md` in Claude and ChatGPT, plus CI/CD and trace evidence).
+Claude (claude.ai) test run against the production step 18 connector:
+
+- `claude.png` — `orders-table` widget rendering the company's orders in Claude ("Listing orders").
+- `claude-mcp-step-18.png` — step 18 connector shown as Added / Connected (`learn-mcp-step-18.muskanmadni153.workers.dev`).
+
+![Step 18 orders widget in Claude](claude.png)
+
+`chatgpt.png`: pending (ChatGPT cross-client test / support note). CI/CD green run, Cloudflare Logs/Traces and Metrics screenshots, and the project defence recording link are also still to be added.
 
 ## Status
 
