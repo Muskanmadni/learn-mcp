@@ -51,7 +51,9 @@ npm run deploy
 
 ## Screenshots
 
-`claude.png` and `chatgpt.png`: pending (passing CI, eval results, and a trace of a tool call from Claude or ChatGPT).
+- `claude.png` — passing GitHub Actions `verify` job: `npm ci`, `Type check (wrangler types && tsc)` and `Architecture boundaries` all green. The Vitest step was skipped in this run because `DATABASE_URL` is not yet set as a GitHub Actions secret; adding `DATABASE_URL`, `DATABASE_URL_ENTERPRISE`, `BETTER_AUTH_SECRET` and `REQUEST_STATE_KEY` runs the full 45-test suite in CI.
+- `chatgpt.png`: pending (ChatGPT test / client-support note).
+- Eval results table (`evals/results-manual.md`) and a Cloudflare trace of a tool call: pending.
 
 ## Status
 
