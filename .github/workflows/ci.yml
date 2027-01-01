@@ -1,35 +1,96 @@
-name: CI — step 17
+name: CI/CD — step 18
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 defaults:
   run:
-    working-directory: step-17-testing-and-observability
+    working-directory: step-18-deploy-and-test
+
+env:
+  BETTER_AUTH_URL: https://learn-mcp-step-18.muskanmadni153.workers.dev
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ secrets.DATABASE_URL }}
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: ${{ secrets.DATABASE_URL_ENTERPRISE || secrets.DATABASE_URL }}
+  BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+  REQUEST_STATE_KEY: ${{ secrets.REQUEST_STATE_KEY }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+  EVAL_MCP_URL: https://learn-mcp-step-18-staging.muskanmadni153.workers.dev
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    env:
-      BETTER_AUTH_URL: https://learn-mcp-step-17.muskanmadni153.workers.dev
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ secrets.DATABASE_URL }}
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: ${{ secrets.DATABASE_URL_ENTERPRISE || secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      REQUEST_STATE_KEY: ${{ secrets.REQUEST_STATE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - run: npm ci
-      - name: Type check (wrangler types && tsc)
-        run: npm run typecheck
-      - name: Architecture boundaries
-        run: bash scripts/check-architecture.sh
-      - name: Vitest in Workers runtime + static checks + cross-tenant suite
-        if: env.DATABASE_URL != ''
+      - run: npm run typecheck
+      - run: bash scripts/check-architecture.sh
+      - if: env.DATABASE_URL != ''
         run: npm test
+
+  deploy-staging:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - run: npm run deploy:staging
+
+  eval-staging:
+    needs: deploy-staging
+    if: env.ANTHROPIC_API_KEY != '' && env.EVAL_MCP_TOKEN != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Run 30-prompt eval against staging and gate at 85%
+        run: |
+          npm run evals
+          if [ ! -f evals/results-auto.md ]; then
+            echo "Automated eval did not produce results-auto.md; blocking production."
+            exit 1
+          fi
+          total=$(grep -c '^| [0-9]' evals/results-auto.md || true)
+          passed=$(grep -c '| PASS |$' evals/results-auto.md || true)
+          echo "Eval pass rate: $passed / $total"
+          if [ "$total" -lt 30 ] || [ $((passed * 100)) -lt $((total * 85)) ]; then
+            echo "Eval pass rate below 85%; blocking production release."
+            exit 1
+          fi
+
+  deploy-production:
+    needs: [verify, eval-staging]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+    runs-on: ubuntu-24.04
+    environment: production-gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - run: npm run deploy:production
